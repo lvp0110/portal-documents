@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { resolvePortalUrl } from '../api/portalApi'
-import { errorMessage, formatBytes, formatDate } from '../lib/format'
+import { errorMessage, formatDate } from '../lib/format'
 import { fieldChipLabels, isConstructionsField } from '../lib/portalFields'
 import type { PortalCatalogItem, PortalDocumentDetail, PortalDocumentSummary, PortalFile, PortalQuery } from '../portalTypes'
 import { OriginalPdfView } from './OriginalPdfView'
@@ -16,6 +16,13 @@ type PortalDocumentViewerProps = {
 
 function isPdf(file: PortalFile): boolean {
   return file.mimeType === 'application/pdf' || file.filename.toLowerCase().endsWith('.pdf')
+}
+
+function fileExtension(file: PortalFile): string {
+  const match = /\.([^.]+)$/.exec(file.filename.trim())
+  if (match) return `.${match[1].toLowerCase()}`
+  const subtype = file.mimeType.split('/')[1]?.split(';')[0]?.trim()
+  return subtype ? `.${subtype.toLowerCase()}` : '.file'
 }
 
 function PortalPdfPreview({ url }: { url: string }) {
@@ -90,31 +97,24 @@ export function PortalDocumentViewer({
   const constructions = (detail?.fields ?? [])
     .filter(isConstructionsField)
     .flatMap(fieldChipLabels)
+  const preview = (active && isPdf(active) ? active : files.find(isPdf)) ?? null
 
   return (
     <section className="viewer" aria-label="Просмотр документа">
       <header className="viewer-bar">
         <h3>{document?.title ?? summary.title}</h3>
         <div className="viewer-actions">
-          {active && (
+          {files.map((file) => (
             <a
+              key={file.id}
               className="button button-primary"
-              href={resolvePortalUrl(active.downloadUrl)}
+              href={resolvePortalUrl(file.downloadUrl)}
+              title={file.filename}
               data-testid="portal-download"
             >
-              {`Скачать · ${formatBytes(active.size)}`}
+              {fileExtension(file)}
             </a>
-          )}
-          {active && !isPdf(active) && (
-            <a
-              className="button button-secondary"
-              href={resolvePortalUrl(active.viewUrl)}
-              target="_blank"
-              rel="noopener"
-            >
-              Открыть
-            </a>
-          )}
+          ))}
         </div>
       </header>
       <div className="chip-row">
@@ -154,13 +154,15 @@ export function PortalDocumentViewer({
           ))}
         </div>
       )}
-      {active && isPdf(active) && (
-        <PortalPdfPreview key={active.id} url={resolvePortalUrl(active.downloadUrl)} />
+      {preview && (
+        <PortalPdfPreview key={preview.id} url={resolvePortalUrl(preview.downloadUrl)} />
       )}
-      {active && !isPdf(active) && (
-        <p className="pdf-status">Этот формат откроется по ссылке «Открыть» или скачается отдельным файлом.</p>
+      {!preview && active && (
+        <p className="pdf-status">Этот формат скачивается кнопкой с типом файла выше.</p>
       )}
-      {!active && <p className="pdf-status">У документа нет файла для просмотра.</p>}
+      {!preview && !active && (
+        <p className="pdf-status">У документа нет файла для просмотра.</p>
+      )}
     </section>
   )
 }

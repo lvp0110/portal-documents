@@ -14,11 +14,12 @@ function previewError(error: unknown): string {
   return 'Не удалось открыть документ.'
 }
 
-export function OriginalPdfView({ file }: { file: Blob }) {
+export function OriginalPdfView({ url }: { url: string }) {
   const frameRef = useRef<HTMLDivElement>(null)
   const pdfRef = useRef<LoadedPdf | null>(null)
   const canvasRefs = useRef<Array<HTMLCanvasElement | null>>([])
   const [pageCount, setPageCount] = useState(0)
+  const [renderedCount, setRenderedCount] = useState(0)
   const [width, setWidth] = useState(0)
   const [error, setError] = useState<string | null>(null)
 
@@ -36,12 +37,18 @@ export function OriginalPdfView({ file }: { file: Blob }) {
   useEffect(() => {
     let cancelled = false
     let loadingTask: ReturnType<typeof getDocument> | null = null
+    setPageCount(0)
+    setRenderedCount(0)
+    setError(null)
 
     void (async () => {
       try {
-        const bytes = new Uint8Array(await file.arrayBuffer())
-        if (cancelled) return
-        loadingTask = getDocument({ data: bytes })
+        loadingTask = getDocument({
+          url,
+          // Prefer progressive byte-range loading when the portal supports it.
+          disableAutoFetch: false,
+          disableStream: false,
+        })
         const pdf = await loadingTask.promise
         if (cancelled) {
           await pdf.destroy()
@@ -61,7 +68,7 @@ export function OriginalPdfView({ file }: { file: Blob }) {
       pdfRef.current = null
       void pdf?.destroy()
     }
-  }, [file])
+  }, [url])
 
   useEffect(() => {
     const pdf = pdfRef.current
@@ -72,6 +79,7 @@ export function OriginalPdfView({ file }: { file: Blob }) {
     void (async () => {
       try {
         const ratio = Math.min(window.devicePixelRatio || 1, 2)
+        setRenderedCount(0)
         for (let index = 0; index < pageCount; index += 1) {
           if (cancelled) return
           const canvas = canvasRefs.current[index]
@@ -88,6 +96,7 @@ export function OriginalPdfView({ file }: { file: Blob }) {
           tasks.push(task)
           await task.promise
           page.cleanup()
+          if (!cancelled) setRenderedCount(index + 1)
         }
       } catch (renderError) {
         const message = previewError(renderError)
@@ -105,6 +114,9 @@ export function OriginalPdfView({ file }: { file: Blob }) {
     <div className="pdf-frame" ref={frameRef}>
       {error && <p className="pdf-status">{error}</p>}
       {!error && pageCount === 0 && <p className="pdf-status">Открываем оригинал…</p>}
+      {!error && pageCount > 0 && renderedCount < pageCount && (
+        <p className="pdf-status">Страница {Math.max(renderedCount, 1)} из {pageCount}…</p>
+      )}
       <div className="pdf-pages">
         {Array.from({ length: pageCount }, (_, index) => (
           <div className="pdf-page" key={index}>

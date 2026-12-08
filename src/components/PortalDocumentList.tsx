@@ -58,7 +58,6 @@ export function PortalDocumentList({
 }: PortalDocumentListProps) {
   const toggleLabel = collapsed ? 'Показать список' : 'Свернуть список'
   const empty = !loading && documents.length === 0
-  const filesCount = documents.reduce((total, document) => total + document.filesCount, 0)
 
   return (
     <section
@@ -74,7 +73,7 @@ export function PortalDocumentList({
           onClick={onToggleCollapsed}
         >
           <span className="pane-toggle-count" aria-hidden="true">
-            {loading && documents.length === 0 ? '…' : filesCount}
+            {loading && documents.length === 0 ? '…' : documents.length}
           </span>
           <span className="sr-only">{toggleLabel}</span>
         </button>

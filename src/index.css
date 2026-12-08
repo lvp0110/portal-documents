@@ -411,6 +411,13 @@ a.button {
   flex: none;
 }
 
+.pane-toggle-count {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
 .pane-toggle:hover {
   border-color: #5a8781cc;
   color: var(--accent-dark);

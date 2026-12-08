@@ -40,8 +40,9 @@ export function PortalDocumentViewer({
   status,
 }: PortalDocumentViewerProps) {
   const document = detail ?? summary
-  const files = document?.files ?? []
-  const pdf = files.find(isPdf) ?? null
+  // Prefer summary files so PDF starts before the deferred detail card arrives.
+  const files = detail?.files?.length ? detail.files : (summary?.files ?? [])
+  const pdf = (summary?.files.find(isPdf) ?? files.find(isPdf)) ?? null
   const unavailable = status === 404
 
   if (!summary) {
@@ -109,7 +110,7 @@ export function PortalDocumentViewer({
           <span className="chip">Проверен {formatDate((document ?? summary).verifiedAt ?? '')}</span>
         )}
       </div>
-      {loading && !detail && <p className="pdf-status">Открываем карточку…</p>}
+      {loading && !detail && !pdf && <p className="pdf-status">Открываем карточку…</p>}
       {error && <p className="pdf-status">{error}</p>}
       {pdf && (
         <OriginalPdfView key={pdf.id} url={resolvePortalUrl(pdf.viewUrl)} />
@@ -117,7 +118,7 @@ export function PortalDocumentViewer({
       {!pdf && files.length > 0 && (
         <p className="pdf-status">PDF для просмотра нет. Файл можно скачать кнопкой выше.</p>
       )}
-      {!pdf && files.length === 0 && (
+      {!pdf && files.length === 0 && !loading && (
         <p className="pdf-status">У документа нет файла для просмотра.</p>
       )}
     </section>

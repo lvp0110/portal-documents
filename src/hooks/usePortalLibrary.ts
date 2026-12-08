@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { startTransition, useEffect, useRef, useState } from 'react'
 import {
   PortalApiError,
   fetchPortalDocument,
@@ -122,21 +122,31 @@ export function usePortalLibrary() {
     if (!selectedId) return
     const controller = new AbortController()
     const groupId = selectedId
-    void fetchPortalDocument(groupId, controller.signal)
-      .then((next) => {
-        if (controller.signal.aborted) return
-        setDetailState({ id: groupId, detail: next, error: null, status: null })
-      })
-      .catch((loadError: unknown) => {
-        if (controller.signal.aborted || isAbortError(loadError)) return
-        setDetailState({
-          id: groupId,
-          detail: null,
-          error: errorMessage(loadError, 'Не удалось открыть документ.'),
-          status: loadError instanceof PortalApiError ? loadError.status : null,
+    // Let the PDF request claim the connection before the detail card.
+    const timer = window.setTimeout(() => {
+      void fetchPortalDocument(groupId, controller.signal)
+        .then((next) => {
+          if (controller.signal.aborted) return
+          startTransition(() => {
+            setDetailState({ id: groupId, detail: next, error: null, status: null })
+          })
         })
-      })
-    return () => controller.abort()
+        .catch((loadError: unknown) => {
+          if (controller.signal.aborted || isAbortError(loadError)) return
+          startTransition(() => {
+            setDetailState({
+              id: groupId,
+              detail: null,
+              error: errorMessage(loadError, 'Не удалось открыть документ.'),
+              status: loadError instanceof PortalApiError ? loadError.status : null,
+            })
+          })
+        })
+    }, 250)
+    return () => {
+      window.clearTimeout(timer)
+      controller.abort()
+    }
   }, [selectedId])
 
   const loadMore = async () => {

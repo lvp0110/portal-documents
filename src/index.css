@@ -548,8 +548,8 @@ a.button {
 .viewer-actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
   gap: 8px;
+  margin-top: 16px;
 }
 
 .chip-row {
@@ -576,28 +576,6 @@ a.button {
 }
 
 .pdf-frame { width: 100%; }
-
-.file-switch {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 0 12px;
-}
-
-.file-switch button {
-  border: 1px solid var(--line);
-  background: white;
-  border-radius: 999px;
-  padding: 6px 12px;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.file-switch button.is-active {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: white;
-}
 
 .load-more {
   padding: 0 12px 24px;
